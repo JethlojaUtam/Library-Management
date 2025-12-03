@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Library Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { margin-bottom: 5px; }
+        h2 { margin-top: 25px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+        th { background: #f0f0f0; }
+        input { padding: 5px; margin: 3px; }
+        button { padding: 5px 10px; margin: 3px; }
+        .section { margin-bottom: 30px; border-bottom: 1px solid #ddd; padding-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<h1>Library Management System</h1>
+<p>Backend: Spring Boot + H2, Frontend: Simple HTML + JS</p>
+
+<div class="section">
+    <h2>Books</h2>
+    <button onclick="loadBooks()">Refresh Books</button>
+    <table id="booksTable">
+        <thead>
+        <tr>
+            <th>ID</th><th>Title</th><th>Author</th><th>Available</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h3>Add New Book</h3>
+    <input type="text" id="bookTitle" placeholder="Title">
+    <input type="text" id="bookAuthor" placeholder="Author">
+    <button onclick="addBook()">Add Book</button>
+</div>
+
+<div class="section">
+    <h2>Students</h2>
+    <button onclick="loadStudents()">Refresh Students</button>
+    <table id="studentsTable">
+        <thead>
+        <tr>
+            <th>ID</th><th>Name</th><th>Email</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h3>Add New Student</h3>
+    <input type="text" id="studentName" placeholder="Name">
+    <input type="text" id="studentEmail" placeholder="Email">
+    <button onclick="addStudent()">Add Student</button>
+</div>
+
+<div class="section">
+    <h2>Issue Book</h2>
+    <p>Enter Student ID and Book ID to issue.</p>
+    <input type="number" id="issueStudentId" placeholder="Student ID">
+    <input type="number" id="issueBookId" placeholder="Book ID">
+    <button onclick="issueBook()">Issue Book</button>
+</div>
+
+<div class="section">
+    <h2>Return Book</h2>
+    <p>Enter Issue ID to return the book.</p>
+    <input type="number" id="returnIssueId" placeholder="Issue ID">
+    <button onclick="returnBook()">Return Book</button>
+</div>
+
+
+<script>
+    const API_BASE = "http://localhost:8080/api";
+
+    async function loadBooks() {
+        const res = await fetch(`${API_BASE}/books`);
+        const books = await res.json();
+        const tbody = document.querySelector("#booksTable tbody");
+        tbody.innerHTML = "";
+        books.forEach(b => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${b.id}</td>
+                <td>${b.title}</td>
+                <td>${b.author}</td>
+                <td>${b.available ? "Yes" : "No"}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function addBook() {
+        const title = document.getElementById("bookTitle").value;
+        const author = document.getElementById("bookAuthor").value;
+
+        const res = await fetch(`${API_BASE}/books`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ title, author })
+        });
+
+        if (res.ok) {
+            alert("Book added");
+            document.getElementById("bookTitle").value = "";
+            document.getElementById("bookAuthor").value = "";
+            loadBooks();
+        } else {
+            alert("Error adding book");
+        }
+    }
+
+    async function loadStudents() {
+        const res = await fetch(`${API_BASE}/students`);
+        const students = await res.json();
+        const tbody = document.querySelector("#studentsTable tbody");
+        tbody.innerHTML = "";
+        students.forEach(s => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${s.id}</td>
+                <td>${s.name}</td>
+                <td>${s.email}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function addStudent() {
+        const name = document.getElementById("studentName").value;
+        const email = document.getElementById("studentEmail").value;
+
+        const res = await fetch(`${API_BASE}/students`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ name, email })
+        });
+
+        if (res.ok) {
+            alert("Student added");
+            document.getElementById("studentName").value = "";
+            document.getElementById("studentEmail").value = "";
+            loadStudents();
+        } else {
+            alert("Error adding student");
+        }
+    }
+
+    async function issueBook() {
+        const studentId = document.getElementById("issueStudentId").value;
+        const bookId = document.getElementById("issueBookId").value;
+
+        const res = await fetch(`${API_BASE}/issues?studentId=${studentId}&bookId=${bookId}`, {
+            method: "POST"
+        });
+
+        const text = await res.text();
+        alert(text);
+        loadBooks();
+    }
+
+        async function returnBook() {
+        const issueId = document.getElementById("returnIssueId").value;
+
+        if (!issueId) {
+            alert("Please enter Issue ID");
+            return;
+        }
+
+        const res = await fetch(`${API_BASE}/issues/${issueId}/return`, {
+            method: "POST"
+        });
+
+        const text = await res.text();
+        alert(text);
+        loadBooks();      // book available flag update dekhava
+    }
+
+
+    // Auto load some data on page open
+    loadBooks();
+    loadStudents();
+</script>
+
+</body>
+</html>
